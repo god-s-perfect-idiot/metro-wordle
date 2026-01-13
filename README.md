@@ -1,18 +1,21 @@
-# Metro Calculator - Android App
+# Metro Wordle - Android App
 
-A beautiful calculator app for Android with a Metro UI design, built with Svelte and Capacitor. Features both basic and scientific calculator modes that automatically switch based on device orientation.
+A beautiful Wordle game for Android with a Metro UI design, built with Svelte and Capacitor. Features daily word puzzles with smooth animations, progress tracking, and streak management.
 
 ## Features
 
-- 🧮 **Basic Calculator** (Portrait mode) - Standard arithmetic operations
-- 🔬 **Scientific Calculator** (Landscape mode) - Advanced mathematical functions
-- 📱 **Native Android app** experience
-- 🎨 **Metro UI design** language with dark theme
-- 🔄 **Automatic orientation detection** - Switches between basic and scientific modes
-- ✨ **Smooth animations** - Flip-in page animation on app launch
-- 📊 **Custom status bar** - Fullscreen mode with custom UI
-- 💾 **Memory functions** - MC, MR, M+ for memory operations
-- 📐 **Angle modes** - Degrees, Radians, and Gradians support
+- 🎮 **Daily Wordle Puzzles** - New word every day from NY Times API
+- 📊 **Streak Tracking** - Track your daily winning streak with localStorage persistence
+- 💾 **Progress Saving** - Auto-save your game progress, restore on app restart
+- 🎨 **Metro UI Design** - Clean, modern interface with dark theme
+- ✨ **Smooth Animations**:
+  - Tile flip animations when revealing letter states
+  - Row completion animations
+  - Keyboard slide-in/out animations
+  - Page flip animations on game over
+- ⌨️ **Smart Keyboard** - Color-coded keys showing letter states (green/yellow/gray)
+- 📱 **Native Android App** - Full native experience with Capacitor
+- 🎯 **Game State Management** - Win/loss tracking with emoji indicators (:-) / :-( )
 
 ## Prerequisites
 
@@ -32,13 +35,23 @@ Before you begin, ensure you have the following installed:
 pnpm install
 ```
 
-### 2. Build the Web App
+### 2. Start Proxy Server (for development)
+
+The app uses NY Times Wordle API which requires CORS handling. Start the proxy server:
+
+```bash
+pnpm run proxy
+```
+
+This starts a proxy server on `http://localhost:3001` that handles CORS for the Wordle API.
+
+### 3. Build the Web App
 
 ```bash
 pnpm run build
 ```
 
-### 3. Sync with Android
+### 4. Sync with Android
 
 ```bash
 pnpm run android:sync
@@ -46,7 +59,7 @@ pnpm run android:sync
 
 This will create the Android project in the `android/` directory if it doesn't exist.
 
-### 4. Open in Android Studio
+### 5. Open in Android Studio
 
 ```bash
 pnpm run android:open
@@ -63,6 +76,8 @@ pnpm run dev
 ```
 
 This starts a development server at `http://localhost:7773`.
+
+**Note**: Make sure the proxy server is running (`pnpm run proxy`) for the Wordle API to work in development.
 
 ### Build and Sync Android
 
@@ -89,11 +104,20 @@ This builds the web app, syncs with Android, and generates a debug APK at `andro
 ## Project Structure
 
 ```
-metro-calculator/
+metro-wordle/
 ├── src/
 │   ├── pages/
-│   │   ├── CalculatorPage.svelte    # Main calculator component
-│   │   └── Statusbar.svelte          # Custom status bar
+│   │   └── WordlePage.svelte          # Main game page
+│   ├── components/
+│   │   ├── WordleGrid.svelte         # Game grid with tiles
+│   │   ├── WordleTile.svelte         # Individual letter tile
+│   │   ├── WordleKeyboard.svelte     # Virtual keyboard
+│   │   ├── GameOverFlip.svelte       # Game over screen with flip animation
+│   │   ├── Button.svelte             # Reusable button component
+│   │   └── Loader.svelte             # Loading indicator
+│   ├── utils/
+│   │   ├── wordleLogic.js            # Game logic (letter states, keyboard updates)
+│   │   └── wordleApi.js              # NY Times API integration
 │   ├── App.svelte                    # Main app component
 │   ├── main.js                       # Entry point
 │   └── app.css                       # Global styles
@@ -104,22 +128,36 @@ metro-calculator/
 └── package.json                      # Dependencies and scripts
 ```
 
-## Calculator Features
+## Game Features
 
-### Basic Calculator (Portrait Mode)
+### Wordle Gameplay
 
-- **Operations**: Addition (+), Subtraction (−), Multiplication (×), Division (÷)
-- **Functions**: Clear (C), Backspace, Sign toggle (±), Percentage (%)
-- **Memory**: Memory Clear (MC), Memory Recall (MR), Memory Add (M+)
-- **Input**: Decimal point support
+- **5-letter words** - Guess the daily word in 5 attempts
+- **Color-coded feedback**:
+  - 🟩 **Green** - Letter is correct and in the right position
+  - 🟨 **Yellow** - Letter is in the word but wrong position
+  - ⬛ **Gray** - Letter is not in the word
+- **Keyboard integration** - Physical keyboard support for typing
+- **Visual keyboard** - On-screen keyboard with color-coded keys
 
-### Scientific Calculator (Landscape Mode)
+### Progress & Streak Tracking
 
-- **Trigonometric Functions**: sin, cos, tan (with Deg/Rad/Grad modes)
-- **Logarithmic Functions**: ln, log, 10ˣ
-- **Power Functions**: x², xʸ, √ (square root)
-- **Special Functions**: π (pi), n! (factorial)
-- **All basic calculator features**
+- **Auto-save progress** - Game state saved to localStorage after each guess
+- **Restore on restart** - Continue your game when reopening the app
+- **Streak tracking**:
+  - Daily streak counter displayed next to app name
+  - Streak increments on win, resets on loss
+  - Automatically resets if you miss a day
+  - Persisted in localStorage
+- **Date validation** - Old progress automatically cleared if not from today
+
+### Animations
+
+- **Tile flip animations** - Smooth 3D flip when revealing letter states
+- **Row animations** - Bounce effect when a row is completed
+- **Keyboard animations** - Slide in from bottom on appear, slide out on game end
+- **Page flip** - Smooth page flip animation when game ends (won/lost)
+- **Staggered delays** - Tiles flip sequentially for visual appeal
 
 ## Configuration
 
@@ -131,11 +169,12 @@ The main configuration is in `capacitor.config.ts`:
 - **appName**: `Metro Wordle`
 - **webDir**: `dist`
 
-### Display Features
+### API Configuration
 
-- **Auto-scaling font**: Font size automatically adjusts from 6rem to 2rem based on expression length
-- **Horizontal scrolling**: When font reaches minimum size, horizontal scrolling is enabled
-- **Smart scrolling**: Auto-scrolls to show new input, but allows manual scrolling to view previous content
+The app fetches daily words from NY Times Wordle API:
+- **API Endpoint**: `https://www.nytimes.com/svc/wordle/v2/{date}.json`
+- **Proxy Server**: Required for CORS in development (runs on port 3001)
+- **Date Format**: YYYY-MM-DD
 
 ## Building for Production
 
@@ -164,53 +203,57 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 ## Important Notes
 
-### Fullscreen Mode & Custom Status Bar
+### Progress Saving
 
-The app runs in fullscreen mode with a custom status bar:
-- System status bar is hidden
-- Custom status bar component shows time
-- Content area has proper padding to account for the custom status bar
-- Configured in `src/main.js` using Capacitor's StatusBar plugin
+- Progress is automatically saved after each guess
+- Saved data includes: guesses, current row, game state, letter states, keyboard state
+- Progress is only valid for the current day - old data is automatically cleared
+- If you've already completed today's game, only the grid is shown (no keyboard)
 
-### Orientation Handling
+### Streak Management
 
-- The calculator automatically detects device orientation
-- Portrait mode shows basic calculator (4 columns, 6 rows)
-- Landscape mode shows scientific calculator (8 columns, 5 rows)
-- Display area height: 35% (portrait) / 8rem (landscape)
-- Button grid height: 65% (portrait) / calc(100vh - 8rem) (landscape)
+- Streak is displayed as "wordle - {streak}" in the header
+- Win emoji (:-)) shown after streak on win
+- Loss emoji (:-( ) shown after streak on loss
+- Streak persists across app restarts
+- Automatically resets if you miss a day
 
-### Expression Evaluation
+### Keyboard Behavior
 
-- Expressions are built as strings (e.g., "5+3×2")
-- Evaluation happens when the equals (=) button is pressed
-- Supports standard operator precedence
-- Scientific functions evaluate immediately and update the expression
+- Keyboard slides in from bottom when game starts
+- Keyboard slides out when game ends (won/lost)
+- Keys are color-coded based on letter states:
+  - Green for correct letters
+  - Yellow for present letters
+  - Gray for absent letters
+- Keyboard state is restored when loading saved progress
 
 ## Troubleshooting
 
-### Build Errors
+### API Issues
 
-- **"Module not found"**: Run `pnpm install` again
-- **"Capacitor not found"**: Make sure Capacitor is installed: `pnpm install @capacitor/cli @capacitor/core @capacitor/android`
+- **CORS errors**: Make sure the proxy server is running (`pnpm run proxy`)
+- **404 errors**: The API may not have a word for today's date yet
+- **Network errors**: Check your internet connection
 
-### Android Studio Issues
+### Progress Not Saving
+
+- **Check localStorage**: Open browser DevTools and check localStorage for `wordleProgress`
+- **Date mismatch**: Progress is cleared if date doesn't match today
+- **Storage quota**: Ensure browser has localStorage space available
+
+### Android Build Issues
 
 - **Gradle sync fails**: Update Android Studio and Gradle
 - **SDK not found**: Install required SDK versions in Android Studio's SDK Manager
 - **Package name mismatch**: Make sure `capacitor.config.ts`, `build.gradle`, and `strings.xml` all use `com.metrowordle.app`
-
-### Display Issues
-
-- **Font not scaling**: Check browser console for errors in `adjustFontSize` function
-- **Buttons cut off**: Ensure viewport height calculations are correct in CSS
-- **Expression not showing**: Check that `displayText` reactive variable is working
 
 ## Available Scripts
 
 - `pnpm run dev` - Start development server on port 7773
 - `pnpm run build` - Build production bundle
 - `pnpm run preview` - Preview production build
+- `pnpm run proxy` - Start proxy server for Wordle API (port 3001)
 - `pnpm run android:sync` - Sync web assets with Android project
 - `pnpm run android:open` - Open Android project in Android Studio
 - `pnpm run android:build` - Build and sync with Android
@@ -225,4 +268,4 @@ GNU General Public License v3.0 - See LICENSE file for details.
 - Built with [Svelte](https://svelte.dev/)
 - Native Android integration via [Capacitor](https://capacitorjs.com/)
 - UI design inspired by Microsoft Metro/Windows Phone design language
-- Icons from [Iconify](https://iconify.design/)
+- Word data from [NY Times Wordle API](https://www.nytimes.com/games/wordle)
