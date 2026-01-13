@@ -1,0 +1,46 @@
+{
+  "name": "metro-wordle",
+  "version": "1.0.0",
+  "description": "Metro Wordle - Android App",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "proxy": "node proxy-server.js",
+    "dev:full": "concurrently \"pnpm run proxy\" \"pnpm run dev\"",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:clean": "rm -rf dist android/app/src/main/assets/public",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "android:run": "pnpm run build && pnpm run android:sync && pnpm run android:open",
+    "android:build": "pnpm run build && pnpm run android:sync",
+    "android:apk": "pnpm run build && pnpm run android:sync && cd android && ./gradlew clean assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^5.5.1",
+    "@capacitor/app": "^5.0.6",
+    "@capacitor/browser": "^5.0.6",
+    "@capacitor/core": "^5.5.1",
+    "@capacitor/haptics": "^5.0.6",
+    "@capacitor/keyboard": "^5.0.6",
+    "@capacitor/status-bar": "^5.0.6",
+    "@iconify/svelte": "^4.1.4",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "node-fetch": "^3.3.2",
+    "sharp": "^0.34.5",
+    "spotify-web-api-js": "^1.5.2",
+    "svelte": "^4.2.7"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^5.5.1",
+    "@sveltejs/vite-plugin-svelte": "^3.0.2",
+    "autoprefixer": "^10.4.16",
+    "concurrently": "^8.2.2",
+    "postcss": "^8.4.32",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.0.8"
+  }
+}
