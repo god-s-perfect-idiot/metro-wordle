@@ -309,7 +309,7 @@
   }
 </script>
 
-<div class="flex flex-col w-full h-screen page">
+<div class="flex flex-col w-full h-screen page safe-area">
   {#if loading}
     <div class="loading-screen">
       <Loader />
@@ -327,7 +327,7 @@
       </div>
 
     {#if loadedFromProgress && (gameState === "won" || gameState === "lost")}
-      <!-- Show grid directly for completed games loaded from progress -->
+      <!-- Show grid directly for completed games loaded from progress (no GameOverFlip) -->
       <div class="grid-container">
         <WordleGrid
           {guesses}
@@ -337,9 +337,12 @@
           {animatingRow}
           gridSize={GRID_SIZE}
         />
+        <div class="completed-message">
+          <span class="message-text">check back tomorrow for more</span>
+        </div>
       </div>
     {:else}
-      <!-- Show GameOverFlip for active gameplay -->
+      <!-- Show GameOverFlip for active gameplay (will flip when won/lost) -->
       <GameOverFlip
         {gameState}
         {todayWord}
@@ -391,5 +394,30 @@
     width: 100%;
     flex: 1;
     min-height: 0;
+  }
+
+  .completed-message {
+    display: flex;
+    justify-content: start;
+    align-items: center;
+    padding: 2rem 1rem;
+    width: 100%;
+  }
+
+  .message-text {
+    font-size: 1rem;
+    font-weight: 300;
+    color: #ffffff;
+    text-align: center;
+    opacity: 0.7;
+    text-transform: lowercase;
+  }
+
+  .safe-area {
+    /* Respect status bar on Android/iOS */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 </style>

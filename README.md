@@ -178,23 +178,24 @@ The app fetches daily words from NY Times Wordle API:
 
 ## Building for Production
 
-### 1. Build the Web App
+For detailed build instructions, see [BUILD_GUIDE.md](./BUILD_GUIDE.md).
 
-```bash
-pnpm run build
-```
+### Quick Build Steps
 
-### 2. Sync with Android
+1. **Build the Web App**
+   ```bash
+   pnpm run build
+   ```
 
-```bash
-pnpm run android:sync
-```
+2. **Sync with Android**
+   ```bash
+   pnpm run android:sync
+   ```
 
-### 3. Build APK/AAB in Android Studio
-
-1. Open the project in Android Studio
-2. Go to **Build > Generate Signed Bundle / APK**
-3. Follow the wizard to create a signed release build
+3. **Build APK/AAB in Android Studio**
+   - Open the project in Android Studio: `pnpm run android:open`
+   - Go to **Build > Generate Signed Bundle / APK**
+   - Follow the wizard to create a signed release build
 
 The debug APK will be available at:
 ```

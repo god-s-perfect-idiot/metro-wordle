@@ -16,8 +16,13 @@ const config: CapacitorConfig = {
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
-      splashFullScreen: true,
-      splashImmersive: true
+      splashFullScreen: false,
+      splashImmersive: false
+    },
+    StatusBar: {
+      style: "DARK",
+      backgroundColor: "#000000",
+      overlaysWebView: false
     }
   },
   android: {

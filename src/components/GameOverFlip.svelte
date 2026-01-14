@@ -9,23 +9,29 @@
   
   let isFlipped = false;
   let hasFlipped = false;
+  let previousGameState = "playing";
   
   // Flip when game is won or lost (only once) - explicitly reactive to gameState
-  $: gameState, handleGameStateChange();
-  
-  function handleGameStateChange() {
-    if ((gameState === "won" || gameState === "lost") && !hasFlipped) {
+  $: {
+    // Only flip if gameState changed from "playing" to "won" or "lost"
+    if ((gameState === "won" || gameState === "lost") && previousGameState === "playing" && !hasFlipped) {
       // Use tick to ensure DOM is ready, then wait for tile animations to complete
       // Tile animation: 600ms duration + (5-1) * 100ms delay = 1000ms total
       tick().then(() => {
         setTimeout(() => {
           isFlipped = true;
           hasFlipped = true;
+          previousGameState = gameState;
         }, 1000);
       });
-    } else if (gameState === "playing") {
+    } else if (gameState === "playing" && previousGameState !== "playing") {
+      // Reset when going back to playing
       isFlipped = false;
       hasFlipped = false;
+      previousGameState = "playing";
+    } else if (previousGameState !== gameState) {
+      // Update previous state
+      previousGameState = gameState;
     }
   }
   

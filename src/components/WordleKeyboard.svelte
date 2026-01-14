@@ -48,7 +48,7 @@
     flex-direction: column;
     gap: 0.3rem;
     margin-top: auto;
-    padding-bottom: 1rem;
+    padding-bottom: 1.5rem;
     background-color: #1f1f1f;
     padding-top: 1rem;
     position: fixed;
@@ -112,13 +112,13 @@
       min-width: 2rem;
       height: 4rem;
       font-size: 1.25rem;
-      font-weight: 300;
+      font-weight: 400;
     }
 
     .key-button.enter-key {
       min-width: 3.5rem;
       font-size: 1rem;
-      font-weight: 300;
+      font-weight: 400;
     }
 
     .key-button.backspace-key {

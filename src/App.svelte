@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import WordlePage from "./pages/WordlePage.svelte";
   import { App as CapacitorApp } from "@capacitor/app";
+  import { StatusBar, Style } from "@capacitor/status-bar";
 
   let mounted = false;
 
@@ -11,6 +12,10 @@
     // Initialize Capacitor plugins
     async function initCapacitor() {
       try {
+        // Configure StatusBar to respect system status bar
+        await StatusBar.setStyle({ style: Style.Dark });
+        await StatusBar.setOverlaysWebView({ overlay: false });
+        
         CapacitorApp.addListener('backButton', ({ canGoBack }) => {
           if (!canGoBack) {
             CapacitorApp.exitApp();
