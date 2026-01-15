@@ -282,3 +282,4 @@ pnpm install @capacitor/cli @capacitor/core @capacitor/android
 - [Gradle Build Guide](https://developer.android.com/studio/build)
 
 
+

@@ -13,6 +13,7 @@
     fetchTodayWord as fetchWord,
     getTodayDate,
   } from "../utils/wordleApi.js";
+  import { generate } from "random-words";
 
   const MAX_GUESSES = 5;
   const WORD_LENGTH = 5;
@@ -33,6 +34,8 @@
   let showGuesses = false;
   let streak = 0;
   let loadedFromProgress = false;
+  let isRandomWordle = false;
+  let dailyWordleCompleted = false;
 
   // Streak management functions
   function loadStreak() {
@@ -72,6 +75,9 @@
   }
 
   function updateStreak(result) {
+    // Don't update streak for random wordles
+    if (isRandomWordle) return;
+    
     const today = getTodayDate();
     const lastPlayedDate = localStorage.getItem("wordleLastPlayedDate");
 
@@ -92,7 +98,8 @@
   // Progress saving and loading
   function saveProgress() {
     if (!todayWord) return; // Don't save if word hasn't loaded yet
-    
+    if (isRandomWordle) return; // Don't save progress for random wordles
+
     try {
       const today = getTodayDate();
       const progress = {
@@ -130,9 +137,11 @@
       currentGuess = progress.currentGuess || "";
       currentRow = progress.currentRow || 0;
       gameState = progress.gameState || "playing";
-      letterStates = progress.letterStates || Array(MAX_GUESSES)
-        .fill(null)
-        .map(() => Array(WORD_LENGTH).fill(""));
+      letterStates =
+        progress.letterStates ||
+        Array(MAX_GUESSES)
+          .fill(null)
+          .map(() => Array(WORD_LENGTH).fill(""));
       // Restore keyboard state - create new object to trigger reactivity
       const restoredKeyboardState = progress.keyboardState || {};
       keyboardState = { ...restoredKeyboardState };
@@ -140,6 +149,11 @@
 
       // Mark that we loaded from progress
       loadedFromProgress = true;
+      
+      // Mark daily wordle as completed if game is already won or lost
+      if (gameState === "won" || gameState === "lost") {
+        dailyWordleCompleted = true;
+      }
 
       return true;
     } catch (err) {
@@ -182,10 +196,10 @@
 
   onMount(async () => {
     loadStreak();
-    
+
     // Try to load saved progress first
     const hasProgress = loadProgress();
-    
+
     // Only fetch word if we don't have saved progress
     if (!hasProgress) {
       fetchTodayWord();
@@ -275,10 +289,18 @@
 
     if (guess === todayWord) {
       gameState = "won";
-      updateStreak("won");
+      // Mark daily wordle as completed if it's not a random wordle
+      if (!isRandomWordle) {
+        dailyWordleCompleted = true;
+        updateStreak("won");
+      }
     } else if (currentRow === MAX_GUESSES - 1) {
       gameState = "lost";
-      updateStreak("lost");
+      // Mark daily wordle as completed if it's not a random wordle
+      if (!isRandomWordle) {
+        dailyWordleCompleted = true;
+        updateStreak("lost");
+      }
     } else {
       currentRow++;
       currentGuess = "";
@@ -299,9 +321,46 @@
     keyboardState = {};
     showGuesses = false;
     loadedFromProgress = false;
+    isRandomWordle = false;
     // Clear saved progress for today
     localStorage.removeItem("wordleProgress");
     fetchTodayWord();
+  }
+
+  function startRandomWordle() {
+    // Generate a random 5-letter word
+    // generate() with exactly: 1 returns a string, not an array
+    let randomWord = "";
+    let attempts = 0;
+    while (randomWord.length !== 5 && attempts < 100) {
+      const word = generate({ exactly: 1, minLength: 5, maxLength: 5 });
+      if (word && word[0] && word[0].length === 5) {
+        randomWord = word[0].toUpperCase();
+        break;
+      }
+      attempts++;
+    }
+
+    // Fallback: if we can't get a 5-letter word, use a default
+    if (randomWord.length !== 5) {
+      randomWord = "WORDS";
+    }
+
+    // Reset game state (but keep dailyWordleCompleted flag)
+    guesses = Array(MAX_GUESSES).fill("");
+    currentGuess = "";
+    currentRow = 0;
+    gameState = "playing";
+    letterStates = Array(MAX_GUESSES)
+      .fill(null)
+      .map(() => Array(WORD_LENGTH).fill(""));
+    keyboardState = {};
+    showGuesses = false;
+    loadedFromProgress = false;
+    isRandomWordle = true;
+    // Don't reset dailyWordleCompleted - we want to keep it true so user can play more random wordles
+    todayWord = randomWord;
+    console.log("Random wordle word:", randomWord);
   }
 
   function handleShowGuesses() {
@@ -320,11 +379,15 @@
       <Button onClick={fetchTodayWord} text="retry" />
     </div>
   {:else}
-      <div class="flex">
-        <span class="text-base font-[500] h-fit px-4 uppercase mt-2"
-          >wordle{streak ? ` - ${streak}` : ""}{gameState === "won" ? " :-)" : gameState === "lost" ? " :-(" : ""}</span
-        >
-      </div>
+    <div class="flex">
+      <span class="text-base font-[500] h-fit px-4 uppercase mt-2"
+        >wordle{streak ? ` - ${streak}` : ""}{gameState === "won"
+          ? " :-)"
+          : gameState === "lost"
+            ? " :-("
+            : ""}</span
+      >
+    </div>
 
     {#if loadedFromProgress && (gameState === "won" || gameState === "lost")}
       <!-- Show grid directly for completed games loaded from progress (no GameOverFlip) -->
@@ -337,8 +400,13 @@
           {animatingRow}
           gridSize={GRID_SIZE}
         />
-        <div class="completed-message">
+        <div class="flex flex-col items-start justify-center gap-4 px-4 mt-8">
           <span class="message-text">check back tomorrow for more</span>
+          {#if dailyWordleCompleted}
+            <div>
+              <Button onClick={startRandomWordle} text="random wordle" />
+            </div>
+          {/if}
         </div>
       </div>
     {:else}
@@ -347,7 +415,10 @@
         {gameState}
         {todayWord}
         {showGuesses}
+        {isRandomWordle}
+        {dailyWordleCompleted}
         onShowGuesses={handleShowGuesses}
+        onStartRandomWordle={startRandomWordle}
       >
         <div slot="front" class="grid-container">
           <WordleGrid
@@ -360,11 +431,16 @@
           />
 
           {#if gameState === "playing"}
-            <WordleKeyboard 
-              key={JSON.stringify(keyboardState)} 
-              onKeyPress={handleKeyPress} 
-              {keyboardState} 
+            <WordleKeyboard
+              key={JSON.stringify(keyboardState)}
+              onKeyPress={handleKeyPress}
+              {keyboardState}
             />
+          {:else if dailyWordleCompleted}
+            <!-- Show random wordle button when game is over and showing guesses -->
+            <div class="flex flex-col items-start justify-center gap-4 px-4 mt-8">
+              <Button onClick={startRandomWordle} text="random wordle" />
+            </div>
           {/if}
         </div>
       </GameOverFlip>

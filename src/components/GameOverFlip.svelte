@@ -5,7 +5,10 @@
   export let gameState = "playing";
   export let todayWord = "";
   export let showGuesses = false;
+  export let isRandomWordle = false;
+  export let dailyWordleCompleted = false;
   export let onShowGuesses = () => {};
+  export let onStartRandomWordle = () => {};
   
   let isFlipped = false;
   let hasFlipped = false;
@@ -69,6 +72,9 @@
         
         <div class="game-over-buttons w-full">
           <Button onClick={handleShowGuesses} text="show guesses" />
+          {#if dailyWordleCompleted}
+            <Button onClick={onStartRandomWordle} text="random wordle" />
+          {/if}
         </div>
       </div>
     </div>
