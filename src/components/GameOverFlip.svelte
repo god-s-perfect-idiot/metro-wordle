@@ -1,7 +1,7 @@
 <script>
   import { onMount, tick } from "svelte";
   import Button from "./Button.svelte";
-  
+
   export let gameState = "playing";
   export let todayWord = "";
   export let showGuesses = false;
@@ -9,15 +9,19 @@
   export let dailyWordleCompleted = false;
   export let onShowGuesses = () => {};
   export let onStartRandomWordle = () => {};
-  
+
   let isFlipped = false;
   let hasFlipped = false;
   let previousGameState = "playing";
-  
+
   // Flip when game is won or lost (only once) - explicitly reactive to gameState
   $: {
     // Only flip if gameState changed from "playing" to "won" or "lost"
-    if ((gameState === "won" || gameState === "lost") && previousGameState === "playing" && !hasFlipped) {
+    if (
+      (gameState === "won" || gameState === "lost") &&
+      previousGameState === "playing" &&
+      !hasFlipped
+    ) {
       // Use tick to ensure DOM is ready, then wait for tile animations to complete
       // Tile animation: 600ms duration + (5-1) * 100ms delay = 1000ms total
       tick().then(() => {
@@ -37,12 +41,12 @@
       previousGameState = gameState;
     }
   }
-  
+
   // Flip back when showGuesses is true
   $: if (showGuesses && isFlipped) {
     isFlipped = false;
   }
-  
+
   function handleShowGuesses() {
     onShowGuesses();
   }
@@ -54,7 +58,7 @@
     <div class="flip-front">
       <slot name="front" />
     </div>
-    
+
     <!-- Back side - Game Over -->
     <div class="flip-back w-full">
       <div class="game-over-content w-full">
@@ -69,7 +73,7 @@
             <div class="word">{todayWord}</div>
           </div>
         {/if}
-        
+
         <div class="game-over-buttons w-full">
           <Button onClick={handleShowGuesses} text="show guesses" />
           {#if dailyWordleCompleted}
@@ -109,6 +113,8 @@
   .flip-front {
     transform: rotateY(0deg);
     opacity: 1;
+    display: flex;
+    flex-direction: column;
   }
 
   .flip-inner.flipped .flip-front {
@@ -222,4 +228,3 @@
     padding-left: 1rem;
   }
 </style>
-

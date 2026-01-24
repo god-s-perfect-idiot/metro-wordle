@@ -11,7 +11,10 @@
 
 <div class="w-full grid grid-rows-5 gap-2 mt-12 px-4 wordle-grid">
   {#each Array(gridSize) as _, rowIndex}
-    <div class="wordle-row w-full flex gap-2 justify-center">
+    <div
+      class="wordle-row w-full flex gap-2 justify-center"
+      data-row-index={rowIndex}
+    >
       {#each Array(gridSize) as _, colIndex}
         {@const letter =
           rowIndex === currentRow
@@ -28,13 +31,7 @@
                 : ""}
         {@const shouldAnimate = rowIndex === animatingRow && state !== ""}
 
-        <WordleTile
-          {letter}
-          {state}
-          {shouldAnimate}
-          colIndex={colIndex}
-          rowIndex={rowIndex}
-        />
+        <WordleTile {letter} {state} {shouldAnimate} {colIndex} {rowIndex} />
       {/each}
     </div>
   {/each}
@@ -45,5 +42,4 @@
     perspective: 1000px;
     perspective-origin: center center;
   }
-
 </style>

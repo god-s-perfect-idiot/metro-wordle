@@ -19,6 +19,9 @@
   const WORD_LENGTH = 5;
   const GRID_SIZE = 5;
 
+  // TESTING FLAG: Set to true to simulate offline mode
+  const FORCE_OFFLINE_MODE = false;
+
   let todayWord = "";
   let guesses = Array(MAX_GUESSES).fill("");
   let currentGuess = "";
@@ -36,6 +39,8 @@
   let loadedFromProgress = false;
   let isRandomWordle = false;
   let dailyWordleCompleted = false;
+  let isOffline = false;
+  let keyboardComponent = null;
 
   // Streak management functions
   function loadStreak() {
@@ -77,7 +82,7 @@
   function updateStreak(result) {
     // Don't update streak for random wordles
     if (isRandomWordle) return;
-    
+
     const today = getTodayDate();
     const lastPlayedDate = localStorage.getItem("wordleLastPlayedDate");
 
@@ -149,7 +154,7 @@
 
       // Mark that we loaded from progress
       loadedFromProgress = true;
-      
+
       // Mark daily wordle as completed if game is already won or lost
       if (gameState === "won" || gameState === "lost") {
         dailyWordleCompleted = true;
@@ -172,22 +177,44 @@
     try {
       loading = true;
       error = null;
+      isOffline = false;
+
+      // TESTING: Force offline mode if flag is set
+      if (FORCE_OFFLINE_MODE) {
+        todayWord = ""; // Clear word so grid doesn't show
+        throw new Error("Forced offline mode for testing");
+      }
+
       todayWord = await fetchWord();
       console.log("Today's word:", todayWord);
     } catch (err) {
       console.error("Error fetching word:", err);
       const errorMessage = err.message || String(err);
       if (
+        FORCE_OFFLINE_MODE ||
         errorMessage.includes("Failed to fetch") ||
         errorMessage.includes("CORS") ||
-        errorMessage.includes("NetworkError")
+        errorMessage.includes("NetworkError") ||
+        errorMessage.includes("network") ||
+        errorMessage.includes("timeout") ||
+        errorMessage.includes("All CORS proxies failed") ||
+        errorMessage.includes("Forced offline mode")
       ) {
-        error =
-          "CORS error. Make sure the proxy server is running: pnpm run proxy";
+        // Check if we're actually offline
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          isOffline = true;
+          error = "You're offline. Play a random wordle instead!";
+        } else {
+          // Network error but might be CORS/proxy issue
+          isOffline = true;
+          error = "Unable to connect. Play a random wordle instead!";
+        }
       } else if (errorMessage.includes("404")) {
         error = "Word not found for today's date. Please try again later.";
+        isOffline = false;
       } else {
         error = `Failed to load today's word: ${errorMessage}`;
+        isOffline = false;
       }
     } finally {
       loading = false;
@@ -196,6 +223,23 @@
 
   onMount(async () => {
     loadStreak();
+
+    // TESTING: If forcing offline mode, skip loading progress and go straight to offline
+    if (FORCE_OFFLINE_MODE) {
+      // Clear any existing game state
+      todayWord = "";
+      guesses = Array(MAX_GUESSES).fill("");
+      currentGuess = "";
+      currentRow = 0;
+      gameState = "playing";
+      letterStates = Array(MAX_GUESSES)
+        .fill(null)
+        .map(() => Array(WORD_LENGTH).fill(""));
+      keyboardState = {};
+      loadedFromProgress = false;
+      fetchTodayWord();
+      return;
+    }
 
     // Try to load saved progress first
     const hasProgress = loadProgress();
@@ -215,13 +259,23 @@
     function handleKeydown(event) {
       if (event.key === "Enter") {
         event.preventDefault();
+        if (keyboardComponent) {
+          keyboardComponent.showKeyPressIndicator("ENTER");
+        }
         handleKeyPress("ENTER");
       } else if (event.key === "Backspace") {
         event.preventDefault();
+        if (keyboardComponent) {
+          keyboardComponent.showKeyPressIndicator("BACKSPACE");
+        }
         handleKeyPress("BACKSPACE");
       } else if (event.key.length === 1 && /[A-Za-z]/.test(event.key)) {
         event.preventDefault();
-        handleKeyPress(event.key.toUpperCase());
+        const key = event.key.toUpperCase();
+        if (keyboardComponent) {
+          keyboardComponent.showKeyPressIndicator(key);
+        }
+        handleKeyPress(key);
       }
     }
 
@@ -282,7 +336,7 @@
             keyboardState = { ...keyboardState };
             animatingRow = -1;
           },
-          600 + (WORD_LENGTH - 1) * 100
+          600 + (WORD_LENGTH - 1) * 100,
         );
       });
     });
@@ -305,7 +359,7 @@
       currentRow++;
       currentGuess = "";
     }
-    
+
     // Save progress after each guess
     saveProgress();
   }
@@ -358,6 +412,8 @@
     showGuesses = false;
     loadedFromProgress = false;
     isRandomWordle = true;
+    error = null; // Clear any error messages
+    isOffline = false; // Clear offline flag since we're starting a game
     // Don't reset dailyWordleCompleted - we want to keep it true so user can play more random wordles
     todayWord = randomWord;
     console.log("Random wordle word:", randomWord);
@@ -376,7 +432,11 @@
   {:else if error}
     <div class="flex flex-col items-start justify-center gap-4 mt-[40vh] px-4">
       <div class="w-full text-left text-xl">{error}</div>
-      <Button onClick={fetchTodayWord} text="retry" />
+      {#if isOffline}
+        <Button onClick={startRandomWordle} text="play random wordle" />
+      {:else}
+        <Button onClick={fetchTodayWord} text="retry" />
+      {/if}
     </div>
   {:else}
     <div class="flex">
@@ -391,7 +451,7 @@
 
     {#if loadedFromProgress && (gameState === "won" || gameState === "lost")}
       <!-- Show grid directly for completed games loaded from progress (no GameOverFlip) -->
-      <div class="grid-container">
+      <div class="grid-container overflow-y-auto h-full">
         <WordleGrid
           {guesses}
           {currentGuess}
@@ -420,25 +480,30 @@
         onShowGuesses={handleShowGuesses}
         onStartRandomWordle={startRandomWordle}
       >
-        <div slot="front" class="grid-container">
-          <WordleGrid
-            {guesses}
-            {currentGuess}
-            {currentRow}
-            {letterStates}
-            {animatingRow}
-            gridSize={GRID_SIZE}
-          />
+        <div slot="front" class="grid-container overflow-y-auto h-full">
+          <div class="grid-content">
+            <WordleGrid
+              {guesses}
+              {currentGuess}
+              {currentRow}
+              {letterStates}
+              {animatingRow}
+              gridSize={GRID_SIZE}
+            />
+          </div>
 
           {#if gameState === "playing"}
             <WordleKeyboard
+              bind:this={keyboardComponent}
               key={JSON.stringify(keyboardState)}
               onKeyPress={handleKeyPress}
               {keyboardState}
             />
           {:else if dailyWordleCompleted}
             <!-- Show random wordle button when game is over and showing guesses -->
-            <div class="flex flex-col items-start justify-center gap-4 px-4 mt-8">
+            <div
+              class="flex flex-col items-start justify-center gap-4 px-4 mt-8"
+            >
               <Button onClick={startRandomWordle} text="random wordle" />
             </div>
           {/if}
@@ -470,6 +535,21 @@
     width: 100%;
     flex: 1;
     min-height: 0;
+  }
+
+  .grid-container.overflow-y-auto {
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 24rem; /* Space for keyboard */
+    -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+    /* Ensure content can scroll */
+    min-height: 0;
+  }
+
+  .grid-content {
+    min-height: fit-content;
   }
 
   .completed-message {
