@@ -214,10 +214,9 @@
 
   .word {
     font-size: 4rem;
-    font-weight: 300;
-    color: #ffffff;
-    text-transform: uppercase;
-    letter-spacing: 0.5rem;
+    font-weight: 200;
+    color: #4caf50;
+    text-transform: lowercase;
   }
 
   .game-over-buttons {
