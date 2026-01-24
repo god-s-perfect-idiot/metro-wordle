@@ -39,13 +39,15 @@
   $: {
     if (shouldAnimate && !prevShouldAnimate && state) {
       // Row just completed - trigger flip animation
+      // Keep default colors until flip completes
+      displayColors = getColors("");
       triggerFlip();
     } else if (!shouldAnimate) {
       // Reset when not animating
       shouldFlip = false;
       displayColors = getColors(state);
-    } else if (state && !shouldFlip) {
-      // Update colors if state exists and we're not flipping
+    } else if (state && !shouldFlip && !shouldAnimate) {
+      // Update colors if state exists and we're not flipping and not animating
       displayColors = colors;
     } else if (!state) {
       // Default colors when no state
@@ -63,10 +65,14 @@
     flipKey++;
     await tick();
 
+    // Ensure we start with default colors
+    displayColors = getColors("");
+
     // Trigger flip animation
     shouldFlip = true;
 
     // Update colors at the midpoint of the flip (when tile is at 90deg)
+    // This way each cell shows its color as soon as it finishes flipping
     setTimeout(() => {
       displayColors = colors;
     }, 300 + flipDelay);
